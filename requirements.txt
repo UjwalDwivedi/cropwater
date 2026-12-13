@@ -1,0 +1,14 @@
+numpy
+pandas
+geopandas
+shapely
+pyproj
+rasterio
+scikit-learn
+matplotlib
+pyyaml
+pyarrow
+tqdm
+requests
+earthengine-api
+pytest
