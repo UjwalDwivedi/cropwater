@@ -1,23 +1,23 @@
-# Phase 0 decisions live here. Change a decision here, never inside code.
+
 project: cropwater
 
 season:
-  name: rabi_2021_22          # CONFIRM from dataset STAC metadata in Phase 1
+  name: rabi_2021_22         
   start: "2021-10-15"
-  end: "2022-05-02"           # inclusive
-  window_days: 8              # 200 days -> 25 windows
-
+  end: "2022-05-02"        
+  window_days: 8           
 paths:
   raw_labels: data/raw/agrifieldnet
   interim: data/interim
   reports: reports
+  processed: data/processed
 
 labels:
   train_subdir: train_labels
   test_subdir: test_labels
-  inner_buffer_m: 5           # shrink fields to avoid mixed pixels at edges
-  min_buffered_pixels: 4      # field must keep >= 4 Sentinel pixels after buffer
-  min_fields_per_class: 150   # smaller classes are merged into "Other"
+  inner_buffer_m: 5
+  min_buffered_pixels: 4      
+  min_fields_per_class: 150   
   fallow_id: 4
   crop_names:
     1: Wheat
@@ -33,7 +33,7 @@ labels:
     15: Potato
     16: Berseem
     36: Rice
-  merge_groups:               # agronomically similar legumes -> one class
+  merge_groups:               
     Pulses: [3, 5, 13]
 
 regions:
@@ -44,10 +44,20 @@ aoi:
   size_km: 30
   stride_km: 10
   min_labelled_fields: 300
-  min_classes: 3              # classes with >= class_min fields inside the window
+  min_classes: 3              
   class_min: 20
-  min_command_overlap: 0.0    # raise to ~0.3 once a real command-area file exists
+  min_command_overlap: 0.0    
   n_candidates: 5
 
 command:
-  canal_buffers_km: [1, 3, 5]  # near / mid / far zones for the OSM fallback
+  canal_buffers_km: [1, 3, 5]  
+
+gee:
+  project: cropwater-dl       
+  scale_m: 10
+  s2_max_cloudy_pct: 101        
+  s1_pad_days: 4               
+  min_valid_frac: 0.5          
+  batch_size: 300            
+  workers: 4                   
+  weather_grid_deg: 0.05       

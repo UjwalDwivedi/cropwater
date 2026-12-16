@@ -14,14 +14,16 @@ def load_config(root: str | Path = ".") -> dict:
 
 def path(cfg: dict, key: str) -> Path:
     p = cfg["_root"] / cfg["paths"][key]
-    p.mkdir(parents=True, exist_ok=True) if key != "raw_labels" else None
+    if key != "raw_labels":
+        p.mkdir(parents=True, exist_ok=True)
     return p
 
 
-def season_windows(cfg: dict) -> list[tuple[dt.date, dt.date]]:
+def season_windows(cfg: dict, shift_years: int = 0) -> list[tuple[dt.date, dt.date]]:
     """Return [(start, end_exclusive), ...] for fixed-length windows."""
     s = dt.date.fromisoformat(str(cfg["season"]["start"]))
     e = dt.date.fromisoformat(str(cfg["season"]["end"]))
+    s, e = s.replace(year=s.year + shift_years), e.replace(year=e.year + shift_years)
     step = int(cfg["season"]["window_days"])
     n_days = (e - s).days + 1
     if n_days % step:
