@@ -18,16 +18,14 @@ from cropwater.audit import md_table
 warnings.filterwarnings("ignore")
 ap = argparse.ArgumentParser(); ap.add_argument("--root", default=".")
 ap.add_argument("--fast", action="store_true", help="tiny models: smoke test only, numbers are meaningless")
+ap.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"], help="device for the LSTM (RF and XGBoost always use the CPU)")
 ap.add_argument("--only", default="", help="comma-separated substrings of model names, e.g. RF,LSTM")
-ap.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
 a = ap.parse_args()
-
 import torch
+if a.device == "cuda" and not torch.cuda.is_available():
+    raise SystemExit("--device cuda was requested but PyTorch cannot see a GPU (torch.cuda.is_available() is False)")
 dev = ("cuda" if torch.cuda.is_available() else "cpu") if a.device == "auto" else a.device
-if dev == "cuda" and not torch.cuda.is_available():
-    raise SystemExit("--device cuda requested but PyTorch cannot see a GPU")
-print(f"LSTM and XGBoost device: {dev}" + (f" ({torch.cuda.get_device_name(0)})" if dev == "cuda" else ""))
-
+print(f"LSTM device: {dev}" + (f" ({torch.cuda.get_device_name(0)})" if dev == "cuda" else ""), flush=True)
 d = load_dataset(a.root); cfg = d["cfg"]; Mc = copy.deepcopy(cfg["models"])
 if a.fast:
     Mc["rf"]["n_estimators"] = 40; Mc["xgb"]["n_estimators"] = 30
@@ -53,7 +51,7 @@ def run(name, fn):
     if not sel(name):                       # --only given: reuse an earlier result for the other models
         if want and f.exists():
             z = np.load(f)
-            if np.array_equal(z["field_id"], sp.field_id.to_numpy()) and bool(z["fast"]) == a.fast:
+            if "proba_seeds" in z.files and "fast" in z.files and np.array_equal(z["field_id"], sp.field_id.to_numpy()) and bool(z["fast"]) == a.fast:
                 results[name] = z["proba_seeds"]
                 if "importance" in z.files: importances[name] = [z["importance"]]
                 print(f"  {name:28s} (reused from earlier run)")
@@ -77,11 +75,8 @@ def tab(kind, fs):
     arr = F[fs].to_numpy(np.float32)
     def fn(tr, va):
         imp = SimpleImputer(strategy="median", keep_empty_features=True).fit(arr[tr])
-        a_tr, a_va = imp.transform(arr[tr]), imp.transform(arr[va])
-        if kind == "RF":
-            p, fi = fit_predict_rf(a_tr, y[tr], a_va, K, Mc["rf"])
-        else:
-            p, fi = fit_predict_xgb(a_tr, y[tr], a_va, K, Mc["xgb"], device=dev)
+        f = fit_predict_rf if kind == "RF" else fit_predict_xgb
+        p, fi = f(imp.transform(arr[tr]), y[tr], imp.transform(arr[va]), K, Mc["rf" if kind == "RF" else "xgb"])
         importances.setdefault(f"{kind} {fs}", []).append(fi)
         return p[None]
     return fn
@@ -125,7 +120,7 @@ out = [f"# Phase 3 baselines: 5-fold spatial CV on the pool ({len(pool)} labelle
        "macro-F1 is the headline metric (classes are imbalanced). fold_std = spread over the 5 folds; seed_std = spread over LSTM seeds.\n",
        "## All models\n" + md_table(tab1, "{:.3f}")]
 if best:
-    pc = pd.DataFrame({m: per_class_f1(yp, ens[m][pool].argmax(1), K) for m in list(tab1.index[~tab1.index.isin(['majority class'])][:4]) if m in ens or m == "region prior"} |
+    pc = pd.DataFrame({m: per_class_f1(yp, ens[m][pool].argmax(1), K) for m in list(tab1.index[~tab1.index.isin(['majority class'])][:4]) if m in ens} |
                       {"region prior": per_class_f1(yp, rp[pool], K)}, index=names)
     cnt = np.bincount(yp, minlength=K); pc.insert(0, "n_fields", cnt); pc.index.name = "class"
     out.append("## Per-class F1 (top models + region prior)\n" + md_table(pc, "{:.3f}"))

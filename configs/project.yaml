@@ -96,3 +96,21 @@ models:
     weight_decay: 0.01
     label_smoothing: 0.05
     noise: 0.02
+
+deep:
+  seeds: [0, 1, 2]
+  channels: [NDVI, EVI, NDWI, B4, B8, B11, VV_db, VH_db, VH_minus_VV_db]
+  epochs: 60
+  batch_size: 128
+  lr: 0.002
+  weight_decay: 0.01
+  label_smoothing: 0.05
+  noise: 0.02
+  shift: 2                    # random temporal shift of +/- 2 windows (sowing-date variation)
+  tdrop: 0.10                 # randomly hide 10% of optical windows (simulated cloud/fog)
+  moddrop: 0.25               # hide the whole optical branch in 25% of samples (SAR-only robustness)
+  ssl_epochs: 30              # masked-window reconstruction on unlabelled fields
+  ssl_mask: 0.30
+  ssl_lr: 0.001
+  tcn: {channels: 64, kernel: 5, dropout: 0.3, fc: 128}
+  transformer: {d_model: 64, heads: 4, layers: 2, ff: 128, dropout: 0.2}
