@@ -12,3 +12,6 @@ tqdm
 requests
 earthengine-api
 pytest
+scipy
+xgboost
+torch

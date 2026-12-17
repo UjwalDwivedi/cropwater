@@ -107,3 +107,33 @@ def test_crops_are_distinguishable(d):
         return np.nanmax(med)
     gap = peak(iw) - peak(iff)
     assert gap > 0.1, f"region {best[1]}: wheat peak NDVI only {gap:.2f} above fallow; labels/year/extraction suspect"
+
+
+def test_cleaned_cube_is_gentle_and_clean(d):
+    p = PROC / "field_cube_clean.npz"
+    if not p.exists():
+        pytest.skip("run scripts/16_clean_cube.py first")
+    zc = np.load(p); i = d["man"]["channels"].index("NDVI")
+    masked = 1 - zc["M"][:, :, 0].sum() / d["M"][:, :, 0].sum()
+    assert masked < 0.05, f"cleaning masked {masked:.1%} of optical observations: too aggressive, inspect reports/phase1_cleaning.md"
+    nd = zc["X"][:, :, i]
+    assert (np.abs(nd[np.isfinite(nd)]) < 0.99).all()                      # no division artefacts left
+    assert np.array_equal(d["M"][:, :, 1], zc["M"][:, :, 1])               # radar untouched
+
+
+def test_splits_are_leak_free_and_frozen(d):
+    cfg = d["cfg"]; f = ROOT / "splits" / f"splits_{cfg['splits']['version']}.parquet"
+    if not f.exists():
+        pytest.skip("run scripts/17_make_splits.py first")
+    from cropwater import splits as S
+    assert S.file_sha256(f) == (f.with_suffix(".sha256")).read_text().strip(), "splits file changed after freezing"
+    sp = pd.read_parquet(f)
+    assert (sp.field_id.to_numpy() == d["meta"].field_id.to_numpy()).all()
+    pool, ts, tr = (sp[sp.role == r] for r in ["pool", "test_spatial", "test_region"])
+    assert len(pool) and len(ts) and len(tr)
+    assert not set(pool.block_id) & set(ts.block_id)                          # no 10 km block in both
+    assert not set(pool.region_id) & set(tr.region_id) and not set(ts.region_id) & set(tr.region_id)
+    folds = [set(pool[pool.fold == k].block_id) for k in range(cfg["splits"]["n_folds"])]
+    assert all(not (folds[i] & folds[j]) for i in range(len(folds)) for j in range(i + 1, len(folds)))
+    assert not sp[sp.role.isin(["test_spatial", "test_region", "unlabelled_heldout"])].use_for_ssl.any()
+    assert ((sp.class_idx == -1) == sp.role.str.startswith("unlabelled")).all()

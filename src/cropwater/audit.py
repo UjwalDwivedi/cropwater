@@ -55,11 +55,10 @@ def region_clusters(fields: pd.DataFrame, eps_km=30.0, min_samples=5) -> np.ndar
 
 
 def md_table(df: pd.DataFrame, floatfmt="{:,.1f}") -> str:
+    """Markdown table; integer columns stay integers, NaN shows as a dash."""
     cols = [df.index.name or ""] + list(df.columns)
     out = ["| " + " | ".join(map(str, cols)) + " |", "|" + "---|" * len(cols)]
-    for idx, row in df.iterrows():
-        cells = [str(idx)] + [
-            floatfmt.format(v) if isinstance(v, (float, np.floating)) else str(v) for v in row
-        ]
+    for idx, *vals in df.itertuples(name=None):
+        cells = [str(idx)] + [("-" if np.isnan(v) else floatfmt.format(v)) if isinstance(v, (float, np.floating)) else str(v) for v in vals]
         out.append("| " + " | ".join(cells) + " |")
     return "\n".join(out)
