@@ -114,3 +114,14 @@ deep:
   ssl_lr: 0.001
   tcn: {channels: 64, kernel: 5, dropout: 0.3, fc: 128}
   transformer: {d_model: 64, heads: 4, layers: 2, ff: 128, dropout: 0.2}
+
+phenology:
+  min_obs_windows: 4           # fewer observed optical windows than this: stage unknown
+  min_amplitude: 0.15          # NDVI rise below this = no crop cycle in the season
+  standing_ndvi: 0.40          # flat but green (mean NDVI >= this) = standing crop such as sugarcane
+  reliable_peak_obs_frac: 0.5  # share of windows within +/-2 of the peak that must be truly observed
+  expected:                    # plausibility ranges only (month-day of the peak window; season length in days)
+    Wheat:   {peak: ["02-05", "03-25"], days: [90, 175]}
+    Mustard: {peak: ["01-10", "02-25"], days: [80, 150]}
+    Maize:   {peak: ["02-15", "04-15"], days: [90, 170]}
+    Pulses:  {peak: ["01-10", "03-10"], days: [80, 150]}
