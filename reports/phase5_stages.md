@@ -35,6 +35,17 @@ Reliable calendars (peak actually observed): 92.5% of fields.
 - WARN: Sugarcane: at least 50% classed as 'standing crop (flat, green)' (39%)
 - PASS: Fallow: at least 50% classed as 'no crop cycle (flat, low)' (52%)
 
+## Median stage durations in days (compare with FAO-56 Table 11: roughly 20-30 / 25-40 / 40-60 / 30 for warm-climate wheat)
+NDVI saturates early, so 'mid-season' may come out long and 'development' short; Phase 7 tests how much that matters.
+| class | n | initial | development | mid | late | total |
+|---|---|---|---|---|---|---|
+| Wheat | 1572 | 32 | 24 | 48 | 24 | 128 |
+| Fallow | 284 | 24 | 24 | 40 | 24 | 112 |
+| Mustard | 672 | 24 | 24 | 64 | 24 | 136 |
+| Maize | 255 | 32 | 32 | 40 | 24 | 128 |
+| Pulses | 121 | 32 | 32 | 48 | 24 | 136 |
+| Other | 99 | 32 | 24 | 48 | 24 | 128 |
+
 ## Wheat calendar by region
 | region | n | sowing | peak | harvest |
 |---|---|---|---|---|
@@ -42,16 +53,16 @@ Reliable calendars (peak actually observed): 92.5% of fields.
 | 2 | 345 | 20 Nov | 08 Feb | 05 Apr |
 | 3 | 91 | 14 Dec | 24 Feb | 05 Apr |
 
-## Cross-check with radar: timing of the VH peak vs the NDVI peak (independent sensor)
-| class | n | spearman_rho | median_lag_windows(VH-NDVI) |
-|---|---|---|---|
-| Wheat | 1572 | 0.02 | -15.00 |
-| Fallow | 284 | 0.07 | -7.50 |
-| Mustard | 672 | -0.11 | 1.00 |
-| Maize | 255 | 0.15 | -5.00 |
-| Pulses | 121 | -0.10 | -7.00 |
-| Other | 99 | 0.01 | -4.00 |
-A positive correlation means two different sensors agree on when each field peaks. A lag of 1-3 windows is normal (radar responds to canopy structure, optical to greenness).
+## Cross-check with radar (independent sensor), inside each field's own sowing-to-harvest span
+| class | n | rho_peak | lag_peak(VH-NDVI) | rho_harvest_drop | lag_drop(VH-NDVI) |
+|---|---|---|---|---|---|
+| Wheat | 1568 | 0.23 | -3.00 | 0.31 | 1.00 |
+| Fallow | 243 | 0.58 | -2.00 | 0.61 | 1.00 |
+| Mustard | 637 | 0.22 | 2.00 | 0.73 | 1.00 |
+| Maize | 246 | 0.41 | 0.00 | 0.34 | 0.00 |
+| Pulses | 119 | 0.60 | -2.00 | 0.34 | 1.00 |
+| Other | 80 | 0.39 | -1.00 | 0.53 | 2.00 |
+rho_peak: does the VH peak fall at about the same time as the NDVI peak? rho_harvest_drop: do VH and NDVI fall fastest at the same time (harvest)? Positive correlations mean two different sensors agree; lags of 1-3 windows are normal. Near-zero correlations would mean the optical calendars are NOT confirmed.
 
 Figures: figures/phase5_stage_share.png (stage mix per window), figures/phase5_examples.png (random reliable fields with their stages shaded).
 Limitations: retrospective (needs the whole season, so a live in-season version would be a different, causal algorithm); sowing is proxied by the pre-season NDVI minimum; in fog-hit windows the optical curve is interpolated, so fields whose peak falls in a gap are flagged unreliable.

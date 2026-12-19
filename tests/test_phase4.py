@@ -79,6 +79,7 @@ def proj(tmp_path_factory):
     for s in ["13_assemble_cube.py", "16_clean_cube.py", "17_make_splits.py"]: run(s, p)
     run("20_run_baselines.py", p, "--fast", "--only", "XGB fused,LSTM fused (interp)")
     run("21_train_deep.py", p, "--fast", "--device", "cpu")
+    run("21_train_deep.py", p, "--fast", "--device", "cpu", "--only", "TempCNN moddrop", "--drop-early", "5")     # an ablation that must stay out of ensembles
     return p
 
 
@@ -89,14 +90,37 @@ def test_training_script_saves_valid_oof_for_every_variant(proj):
         assert np.allclose(z["proba"][pool].sum(1), 1, atol=1e-4) and np.isnan(z["proba"][~pool]).all(), stem
 
 
-def test_comparison_report_has_ensembles_ci_calibration(proj):
-    run("22_compare_and_calibrate.py", proj, "--include-fast", "--boot", "40")
+def test_weighted_macro_f1_matches_sklearn():
+    from sklearn.metrics import f1_score
+    from cropwater.evaluation import weighted_macro_f1
+    rng = np.random.default_rng(0); y = rng.integers(0, 5, 500); p = np.where(rng.random(500) < 0.6, y, rng.integers(0, 5, 500)); w = rng.integers(0, 4, 500).astype(float)
+    for labels in ([0, 1, 2, 3, 4], [0, 2, 3]):
+        assert abs(weighted_macro_f1(y, p, w, 5, labels) - f1_score(y, p, labels=labels, average="macro", sample_weight=w, zero_division=0)) < 1e-9
+
+
+def test_ssl_pretraining_rows_respect_the_buffer_protocol(proj):
+    from cropwater.splits import ssl_rows
+    sp = pd.read_parquet(proj / "splits/splits_v1.parquet"); buf = load_config(proj)["splits"]["buffer_km"]
+    for k in range(5):
+        rows = ssl_rows(sp, k, buf); sub = sp.iloc[rows]
+        assert not ((sub.role == "pool") & (sub.fold == k)).any()              # never the validation fold
+        assert (sub[f"d_fold{k}"] >= buf).all()                                # never within the buffer of it
+        assert sub.use_for_ssl.all() and not sub.role.isin(["test_spatial", "test_region", "unlabelled_heldout"]).any()
+        assert len(rows) > 0.5 * sp.use_for_ssl.sum()                          # the exclusion is a small slice, not everything
+
+
+def test_comparison_report_has_every_requested_section(proj):
+    run("22_compare_and_calibrate.py", proj, "--include-fast", "--boot", "200")
     rep = (proj / "reports/phase4_summary.md").read_text()
-    for needle in ["ENS top3 all", "clearly_different", "Robustness", "ECE before", "Abstention", "Fusion_moddrop", "region prior"]:
+    for needle in ["clearly_different_5cls", "ci5_lo", "ci5_hi", "ENS fixed3", "Per region", "Per-class F1", "Robustness", "Abstention", "kept@0.7",
+                   "share_of_flagged@0.7", "NOT comparable to the problem statement", "XGB_fused_sqrt3", "Fusion_moddrop", "region prior"]:
         assert needle in rep, needle
     assert (proj / "reports/figures/phase4_models.png").exists()
 
 
-def test_drop_early_flag_runs_and_names_files(proj):
-    run("21_train_deep.py", proj, "--fast", "--device", "cpu", "--only", "TempCNN moddrop", "--drop-early", "5")
-    assert (proj / "data/processed/oof_TempCNN_moddrop_drop5early.npz").exists()
+def test_ablation_listed_but_never_an_ensemble_member(proj):
+    run("22_compare_and_calibrate.py", proj, "--include-fast", "--boot", "100")
+    rep = (proj / "reports/phase4_summary.md").read_text()
+    members = [l for l in rep.splitlines() if l.startswith("Ensemble members:")][0]
+    assert "drop5early" not in members
+    assert any("TempCNN_moddrop_drop5early" in l and "ablation" in l for l in rep.splitlines())

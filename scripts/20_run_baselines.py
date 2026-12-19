@@ -85,6 +85,15 @@ for kind in ["RF", "XGB"]:
     for fs in ["optical", "sar", "fused"]:
         run(f"{kind} {fs}", tab(kind, fs))
 
+def xgb_fair(fs, weighting):
+    """Fair comparison with the deep models: sqrt class weights and the same seeds, probabilities averaged."""
+    arr = F[fs].to_numpy(np.float32)
+    def fn(tr, va):
+        imp = SimpleImputer(strategy="median", keep_empty_features=True).fit(arr[tr]); a_tr, a_va = imp.transform(arr[tr]), imp.transform(arr[va])
+        return np.stack([fit_predict_xgb(a_tr, y[tr], a_va, K, Mc["xgb"], seed=s, device=dev, weighting=weighting)[0] for s in Mc["seeds"]])
+    return fn
+run("XGB fused sqrt3", xgb_fair("fused", "sqrt"))
+
 # ---- LSTM (interpolated gaps vs masked gaps = the missing-data shortcut experiment)
 print("LSTM")
 def lstm(mode):

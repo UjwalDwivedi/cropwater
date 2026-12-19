@@ -90,7 +90,7 @@ def test_script_runs_and_recovers_the_planted_calendars(proj):
     run("30_growth_stages.py", proj)
     check_saved_stages(proj / "data/processed/stages.npz")
     rep = (proj / "reports/phase5_stages.md").read_text()
-    for needle in ["Calendar per surveyed crop", "Plausibility checks", "Cross-check with radar", "Wheat calendar by region"]:
+    for needle in ["Calendar per surveyed crop", "Plausibility checks", "Cross-check with radar", "Wheat calendar by region", "Median stage durations"]:
         assert needle in rep, needle
     cal = pd.read_parquet(proj / "data/processed/stage_calendar.parquet"); meta = pd.read_parquet(proj / "data/processed/field_meta.parquet")
     names = ["Wheat", "Fallow", "Mustard", "Maize", "Pulses", "Sugarcane", "Other"]
@@ -101,6 +101,8 @@ def test_script_runs_and_recovers_the_planted_calendars(proj):
     mu = m[(m.class_idx == names.index("Mustard")) & (m.kind == Ph.CYCLE) & m.reliable]
     assert mu.peak_win.median() < w.peak_win.median()                        # planted mustard peak (12) is earlier
     assert (m[m.class_idx == names.index("Fallow")].kind == Ph.BARE).mean() > 0.9
+    row = [l for l in rep.split("Cross-check with radar")[1].splitlines() if l.startswith("| Wheat |")][0].split("|")
+    assert float(row[3]) > 0.2 and float(row[5]) > 0.2, row            # planted radar tracks NDVI, so a working check must see agreement
     assert "PASS: Wheat: median peak date" in rep and "PASS: Mustard: median peak date" in rep and "PASS: Sugarcane" in rep
     assert (proj / "reports/figures/phase5_stage_share.png").exists() and (proj / "reports/figures/phase5_examples.png").exists()
 

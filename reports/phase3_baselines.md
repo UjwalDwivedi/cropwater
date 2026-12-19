@@ -9,6 +9,7 @@ macro-F1 is the headline metric (classes are imbalanced). fold_std = spread over
 | LSTM fused (masked) | 0.698 | 0.557 | 0.529 | 0.051 | 0.002 | 0.232 |
 | LSTM fused (interp) | 0.698 | 0.546 | 0.523 | 0.051 | 0.008 | 0.226 |
 | XGB fused | 0.723 | 0.514 | 0.499 | 0.036 | - | 0.202 |
+| XGB fused sqrt3 | 0.726 | 0.500 | 0.491 | 0.037 | 0.003 | 0.195 |
 | XGB optical | 0.703 | 0.501 | 0.490 | 0.028 | - | 0.193 |
 | RF fused | 0.725 | 0.494 | 0.488 | 0.023 | - | 0.192 |
 | RF optical | 0.699 | 0.470 | 0.463 | 0.021 | - | 0.166 |
@@ -17,15 +18,15 @@ macro-F1 is the headline metric (classes are imbalanced). fold_std = spread over
 | region prior | 0.628 | 0.365 | 0.297 | - | - | 0.000 |
 | majority class | 0.395 | 0.143 | 0.081 | - | - | -0.216 |
 ## Per-class F1 (top models + region prior)
-| class | n_fields | LSTM fused (masked) | LSTM fused (interp) | XGB fused | XGB optical | region prior |
+| class | n_fields | LSTM fused (masked) | LSTM fused (interp) | XGB fused | XGB fused sqrt3 | region prior |
 |---|---|---|---|---|---|---|
-| Wheat | 1282 | 0.842 | 0.847 | 0.849 | 0.827 | 0.728 |
+| Wheat | 1282 | 0.842 | 0.847 | 0.849 | 0.843 | 0.728 |
 | Fallow | 924 | 0.739 | 0.734 | 0.762 | 0.766 | 0.751 |
-| Mustard | 460 | 0.513 | 0.532 | 0.552 | 0.455 | 0.000 |
-| Maize | 233 | 0.754 | 0.712 | 0.755 | 0.765 | 0.597 |
-| Pulses | 90 | 0.076 | 0.111 | 0.048 | 0.034 | 0.000 |
-| Sugarcane | 129 | 0.528 | 0.500 | 0.489 | 0.478 | 0.000 |
-| Other | 126 | 0.249 | 0.221 | 0.037 | 0.103 | 0.000 |
+| Mustard | 460 | 0.513 | 0.532 | 0.552 | 0.551 | 0.000 |
+| Maize | 233 | 0.754 | 0.712 | 0.755 | 0.771 | 0.597 |
+| Pulses | 90 | 0.076 | 0.111 | 0.048 | 0.018 | 0.000 |
+| Sugarcane | 129 | 0.528 | 0.500 | 0.489 | 0.450 | 0.000 |
+| Other | 126 | 0.249 | 0.221 | 0.037 | 0.041 | 0.000 |
 ## Per region: best model (LSTM fused (masked)) vs region prior
 | region | n | best_acc | best_macroF1 | prior_acc | prior_macroF1 |
 |---|---|---|---|---|---|

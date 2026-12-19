@@ -6,7 +6,7 @@ import numpy as np, pandas as pd
 import torch
 from _common import load_config
 from cropwater.data import load_dataset, fit_normalizer, normalize
-from cropwater.splits import train_idx
+from cropwater.splits import train_idx, ssl_rows
 from cropwater.seqmodels import fit_predict_seq
 from cropwater.evaluation import summarize
 from cropwater.audit import md_table
@@ -48,8 +48,8 @@ for name, v in variants.items():
     for k, (tr, va) in enumerate(folds):
         An = normalize(A, fit_normalizer(A, tr))
         kw = {}
-        if v.get("ssl"):   # label-free pretraining data: unlabelled fields + this fold's TRAINING fields (never its validation fields)
-            rs = np.where(sp.use_for_ssl.to_numpy() & ~((sp.role == "pool") & (sp.fold == k)).to_numpy())[0]
+        if v.get("ssl"):   # label-free pretraining data: same exclusion zone as supervised training (not in, and >= buffer_km from, the validation fold)
+            rs = ssl_rows(sp, k, buf)
             kw = dict(ssl=True, Xssl=An[rs], Ossl=O[rs])
         res = [fit_predict_seq(v["arch"], An[tr], O[tr], y[tr], An[va], O[va], K, D, opt_idx, sar_idx, seed=s, device=dev,
                                moddrop=v.get("moddrop", 0.0), **kw) for s in D["seeds"]]

@@ -96,3 +96,11 @@ def train_idx(sp: pd.DataFrame, fold: int, buffer_km: float) -> np.ndarray:
 
 def file_sha256(path) -> str:
     return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def ssl_rows(sp: pd.DataFrame, fold: int, buffer_km: float) -> np.ndarray:
+    """Fields whose INPUTS (never labels) may be used for self-supervised pretraining while `fold` is the validation fold:
+    allowed for pretraining, not in the validation fold, and at least buffer_km away from every validation field
+    (the same protocol as the supervised training set)."""
+    ok = sp.use_for_ssl.to_numpy() & ~((sp.role == "pool") & (sp.fold == fold)).to_numpy() & (sp[f"d_fold{fold}"].to_numpy() >= buffer_km)
+    return np.where(ok)[0]

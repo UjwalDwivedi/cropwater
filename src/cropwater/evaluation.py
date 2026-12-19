@@ -22,3 +22,11 @@ def region_prior_oof(y, region, folds_tr_va) -> np.ndarray:
         prior = {r: np.bincount(y[tr][region[tr] == r]).argmax() for r in np.unique(region[tr])}
         pred[va] = [prior.get(r, glob) for r in region[va]]
     return pred
+
+
+def weighted_macro_f1(y, pred, w, K, labels) -> float:
+    """Macro-F1 over `labels` with sample weights, from a weighted confusion matrix (fast enough for thousands of bootstrap draws)."""
+    cm = np.bincount(np.asarray(y) * K + np.asarray(pred), weights=w, minlength=K * K).reshape(K, K)
+    tp = np.diag(cm); den = 2 * tp + (cm.sum(0) - tp) + (cm.sum(1) - tp)
+    f1 = np.divide(2 * tp, den, out=np.zeros(K), where=den > 0)
+    return float(f1[list(labels)].mean())

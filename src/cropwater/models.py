@@ -15,14 +15,19 @@ def fit_predict_rf(Xtr, ytr, Xva, K, cfg, seed=42):
     return _full_proba(m.predict_proba(Xva), m.classes_, K), m.feature_importances_
 
 
-def fit_predict_xgb(Xtr, ytr, Xva, K, cfg, seed=42, device="cpu"):
+def fit_predict_xgb(Xtr, ytr, Xva, K, cfg, seed=42, device="cpu", weighting="balanced"):
     from xgboost import XGBClassifier
     classes = np.unique(ytr); remap = {c: i for i, c in enumerate(classes)}
-    m = XGBClassifier(objective="multi:softprob", tree_method="hist",device=device, n_jobs=-1, random_state=seed, eval_metric="mlogloss", **cfg)
-    m.fit(Xtr, np.array([remap[c] for c in ytr]), sample_weight=compute_sample_weight("balanced", ytr))
+    m = XGBClassifier(objective="multi:softprob", tree_method="hist", device=device, n_jobs=-1, random_state=seed, eval_metric="mlogloss", **cfg)
+    if weighting == "sqrt":      # same weighting as the deep models: sqrt of inverse class frequency
+        cnt = np.bincount(ytr); sw = ((len(ytr) / (len(classes) * np.maximum(cnt, 1))) ** 0.5)[ytr]
+    else:
+        sw = compute_sample_weight("balanced", ytr)
+    m.fit(Xtr, np.array([remap[c] for c in ytr]), sample_weight=sw)
     return _full_proba(m.predict_proba(Xva), classes, K), m.feature_importances_
 
 
+# ---------------- LSTM ----------------
 def _torch():
     import torch, torch.nn as nn
     return torch, nn

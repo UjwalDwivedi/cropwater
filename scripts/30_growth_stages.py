@@ -67,23 +67,38 @@ for crop, kind, want in [("Sugarcane", STANDING, 0.5), ("Fallow", BARE, 0.5)]:
         checks.append(("PASS" if sh >= want else "WARN", f"{crop}: at least {want:.0%} classed as '{KIND_NAMES[kind]}'", f"{sh:.0%}"))
 out.append("\n## Plausibility checks (WARN = look at the figures; not an accuracy score)\n" + "\n".join(f"- {s}: {n} ({v})" for s, n, v in checks))
 
+dr = []
+for c, nm in enumerate(names):
+    s_ = lab & (cls == c) & (cal["kind"] == CYCLE) & cal["reliable"]
+    if s_.sum() >= 30:
+        dd = {g: np.median((stage[s_] == g).sum(1)) * step for g in [INI, DEV, MID, LATE]}
+        dr.append({"class": nm, "n": int(s_.sum()), "initial": dd[INI], "development": dd[DEV], "mid": dd[MID], "late": dd[LATE], "total": sum(dd.values())})
+out.append("\n## Median stage durations in days (compare with FAO-56 Table 11: roughly 20-30 / 25-40 / 40-60 / 30 for warm-climate wheat)\n"
+           "NDVI saturates early, so 'mid-season' may come out long and 'development' short; Phase 7 tests how much that matters.\n" + (md_table(pd.DataFrame(dr).set_index("class"), "{:.0f}") if dr else "not enough fields"))
+
 if "Wheat" in names:
     s = lab & (cls == names.index("Wheat")) & (cal["kind"] == CYCLE) & cal["reliable"]
     r = [{"region": int(g), "n": int((s & (reg == g)).sum()), "sowing": fmt(np.median(cal["sow"][s & (reg == g)])), "peak": fmt(np.median(cal["peak"][s & (reg == g)])),
           "harvest": fmt(np.median(cal["eos"][s & (reg == g)]))} for g in np.unique(reg[s]) if (s & (reg == g)).sum() >= 20]
     out.append("\n## Wheat calendar by region\n" + (md_table(pd.DataFrame(r).set_index("region"), "{:.0f}") if r else "not enough reliable wheat fields per region"))
 
-# independent check: radar VH peaks at roughly the same time as the optical NDVI peak, and it sees through fog
-vh_raw = X[:, :, ch.index("VH_db")]; vh, vok = gapfill_smooth(vh_raw, M[:, :, 1], 4); vh_peak = vh.argmax(1)
+# independent check: inside each field's OWN sowing-to-harvest span, does radar (which sees through fog) agree on timing?
+# (a whole-season VH maximum is useless here: it sits in October on wet soil, long before the crop peak)
+nd_s, _ = gapfill_smooth(ndvi, M[:, :, 0], P["min_obs_windows"])
+vh, vok = gapfill_smooth(X[:, :, ch.index("VH_db")], M[:, :, 1], 4)
+steepest_fall = lambda curve, pk: pk + 1 + int(np.argmin(np.diff(curve[pk:])))
 rr = []
 for c, nm in enumerate(names):
-    s = lab & (cls == c) & (cal["kind"] == CYCLE) & cal["reliable"] & vok
-    if s.sum() >= 30:
-        rho = spearmanr(cal["peak"][s], vh_peak[s])[0]; lag = np.median(vh_peak[s] - cal["peak"][s])
-        rr.append({"class": nm, "n": int(s.sum()), "spearman_rho": rho, "median_lag_windows(VH-NDVI)": lag})
-out.append("\n## Cross-check with radar: timing of the VH peak vs the NDVI peak (independent sensor)\n"
+    idx = np.where(lab & (cls == c) & (cal["kind"] == CYCLE) & cal["reliable"] & vok & (cal["peak"] < T - 3))[0]
+    if len(idx) < 30: continue
+    v_pk = np.array([cal["sow"][i] + int(vh[i, cal["sow"][i]:cal["eos"][i] + 1].argmax()) for i in idx])
+    v_fall = np.array([steepest_fall(vh[i], cal["peak"][i]) for i in idx]); n_fall = np.array([steepest_fall(nd_s[i], cal["peak"][i]) for i in idx])
+    rr.append({"class": nm, "n": len(idx), "rho_peak": spearmanr(cal["peak"][idx], v_pk)[0], "lag_peak(VH-NDVI)": float(np.median(v_pk - cal["peak"][idx])),
+               "rho_harvest_drop": spearmanr(n_fall, v_fall)[0], "lag_drop(VH-NDVI)": float(np.median(v_fall - n_fall))})
+out.append("\n## Cross-check with radar (independent sensor), inside each field's own sowing-to-harvest span\n"
            + (md_table(pd.DataFrame(rr).set_index("class"), "{:.2f}") if rr else "not enough fields") +
-           "\nA positive correlation means two different sensors agree on when each field peaks. A lag of 1-3 windows is normal (radar responds to canopy structure, optical to greenness).\n")
+           "\nrho_peak: does the VH peak fall at about the same time as the NDVI peak? rho_harvest_drop: do VH and NDVI fall fastest at the same time (harvest)? "
+           "Positive correlations mean two different sensors agree; lags of 1-3 windows are normal. Near-zero correlations would mean the optical calendars are NOT confirmed.\n")
 
 # stage share per window, for the main surveyed crops
 fig, axs = plt.subplots(1, 4, figsize=(18, 3.6), sharey=True)
@@ -101,7 +116,6 @@ rng = np.random.default_rng(0); picks = []
 for nm in [n for n in ["Wheat", "Mustard", "Maize", "Sugarcane", "Fallow", "Pulses"] if n in names]:
     s = np.where(lab & (cls == names.index(nm)) & cal["reliable"])[0]
     if len(s): picks.append((nm, int(rng.choice(s))))
-nd_s, _ = gapfill_smooth(ndvi, M[:, :, 0], P["min_obs_windows"])
 fig, axs = plt.subplots(2, 3, figsize=(15, 6.5), sharey=True)
 for ax, (nm, i) in zip(axs.ravel(), picks):
     for t in range(T):
