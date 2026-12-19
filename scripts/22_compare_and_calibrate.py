@@ -92,7 +92,8 @@ for c, nm in enumerate(names):
     r["share_of_flagged@0.7"] = ((m & (conf < 0.7)).sum()) / max((conf < 0.7).sum(), 1); ab.append(r)
 ab = pd.DataFrame(ab).set_index("class")
 tot = {t: {"coverage": float((conf >= t).mean()), "accuracy_on_kept": float((predb[conf >= t] == yp[conf >= t]).mean())} for t in (0.5, 0.7, 0.8, 0.9)}
-rob = pd.DataFrame({k: {"macro_F1_with_optical": summarize(yp, main[k[:-14]][pool].argmax(1))["macro_F1"] if k[:-14] in main else np.nan,
+SUF = "_optical_removed"
+rob = pd.DataFrame({k: {"macro_F1_with_optical": summarize(yp, main[k[:-len(SUF)]][pool].argmax(1))["macro_F1"] if k[:-len(SUF)] in main else np.nan,
                         "macro_F1_optical_removed": summarize(yp, v[pool].argmax(1))["macro_F1"]} for k, v in robust.items()}).T
 rob["drop"] = rob.macro_F1_with_optical - rob.macro_F1_optical_removed; rob.index.name = "model"
 pc = pd.DataFrame({best: per_class_f1(yp, preds[best], K), ref: per_class_f1(yp, preds[ref], K), "region prior": per_class_f1(yp, rprior, K)}, index=names)

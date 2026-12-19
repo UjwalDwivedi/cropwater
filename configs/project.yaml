@@ -125,3 +125,16 @@ phenology:
     Mustard: {peak: ["01-10", "02-25"], days: [80, 150]}
     Maize:   {peak: ["02-15", "04-15"], days: [90, 170]}
     Pulses:  {peak: ["01-10", "03-10"], days: [80, 150]}
+
+stress:
+  crops: [Wheat, Mustard, Maize, Pulses, Sugarcane]   # crops with enough fields for a peer envelope (Fallow and Other are skipped)
+  q_low: 0.10                  # peers' 10th percentile = "clearly under-performing"
+  q_high: 0.75                 # peers' 75th percentile = "healthy"
+  min_peers_region: 60         # fields needed to build a (crop, region) envelope; otherwise the crop-wide envelope is used
+  min_obs_per_bin: 25          # observations needed per phenology-aligned bin
+  floors: {ndvi: 0.08, ndwi: 0.06, vh: 1.0}   # minimum peer spread, so tight envelopes do not amplify noise
+  w_ndvi: 0.6
+  w_ndwi: 0.4
+  class_edges: [0.25, 0.50, 0.75]             # none | mild | moderate | severe
+  stage_weight: {development: 0.8, mid: 1.0, late: 0.6}   # yield sensitivity by stage (burden summary only)
+  boot: 300

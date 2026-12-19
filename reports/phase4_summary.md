@@ -65,11 +65,11 @@ Ensemble members: ENS fixed3: TempCNN, TempCNN_moddrop, Fusion_moddrop; ENS ref+
 ## Robustness: optical removed at inference (cloud/fog stress test)
 | model | macro_F1_with_optical | macro_F1_optical_removed | drop |
 |---|---|---|---|
-| Fusion_moddrop_optical_removed | - | 0.480 | - |
-| TempCNN_moddrop_optical_removed | - | 0.479 | - |
-| TempCNN_optical_removed | - | 0.199 | - |
-| Transformer_SSL_optical_removed | - | 0.159 | - |
-| Transformer_optical_removed | - | 0.214 | - |
+| Fusion_moddrop_optical_removed | 0.541 | 0.480 | 0.061 |
+| TempCNN_moddrop_optical_removed | 0.533 | 0.479 | 0.054 |
+| TempCNN_optical_removed | 0.541 | 0.199 | 0.342 |
+| Transformer_SSL_optical_removed | 0.537 | 0.159 | 0.378 |
+| Transformer_optical_removed | 0.533 | 0.214 | 0.319 |
 
 ## Calibration of ENS fixed3
 ECE raw 0.024 vs temperature-scaled 0.036 (NLL 0.908 vs 0.912); abstention below uses the raw probabilities.

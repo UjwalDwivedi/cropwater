@@ -116,6 +116,8 @@ def test_comparison_report_has_every_requested_section(proj):
                    "share_of_flagged@0.7", "NOT comparable to the problem statement", "XGB_fused_sqrt3", "Fusion_moddrop", "region prior"]:
         assert needle in rep, needle
     assert (proj / "reports/figures/phase4_models.png").exists()
+    row = [l for l in rep.split("## Robustness")[1].splitlines() if l.startswith("| Fusion_moddrop_optical_removed")][0].split("|")
+    assert row[2].strip() not in ("-", "nan") and row[4].strip() not in ("-", "nan")       # both F1 values and the drop must be filled in
 
 
 def test_ablation_listed_but_never_an_ensemble_member(proj):
