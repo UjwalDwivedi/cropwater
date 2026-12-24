@@ -138,3 +138,21 @@ stress:
   class_edges: [0.25, 0.50, 0.75]             # none | mild | moderate | severe
   stage_weight: {development: 0.8, mid: 1.0, late: 0.6}   # yield sensitivity by stage (burden summary only)
   boot: 300
+irrigation:
+  rain_source: rain_chirps_mm       # weather channel used for rainfall (rain_era5_mm is the alternative)
+  eff_rain: {min_window_mm: 5.0, fraction: 0.8}   # an 8-day total under 5 mm counts as 0 (interception, evaporation); above it 80% is effective
+  awc_mm_per_m: {default: 140, by_region: {}}     # plant-available water per metre of soil (loam). NO soil map is used: sensitivity covers +/-25%
+  soon_ratio: 0.6                   # projected depletion >= 60% of readily available water = "irrigate soon"; >= 100% = "irrigate urgently"
+  max_application_mm: 75            # largest single irrigation the simulated schedule will apply
+  application_efficiency: 0.60      # gross (canal) water = net water / efficiency; typical for surface irrigation
+  initial_depletion_frac: 0.0       # soil at field capacity at sowing (pre-sowing irrigation is standard practice)
+  require_reliable_for_stats: true  # seasonal plausibility statistics use only fields whose NDVI peak was actually observed
+  crops:                            # FAO-56 Tables 12 and 22 values (verify against the tables before quoting; Kc = [initial, mid, end], zr = [min, max] root depth in m)
+    Wheat:     {kc: [0.30, 1.15, 0.30], zr: [0.30, 1.00], p: 0.55}
+    Mustard:   {kc: [0.35, 1.10, 0.35], zr: [0.30, 1.00], p: 0.60}
+    Maize:     {kc: [0.30, 1.20, 0.60], zr: [0.30, 1.00], p: 0.55}
+    Pulses:    {kc: [0.40, 1.05, 0.30], zr: [0.30, 0.80], p: 0.50}
+    Sugarcane: {method: ndvi, ndvi_slope: 1.64, ndvi_offset: 0.14, kc_range: [0.30, 1.25], zr: [1.20, 1.20], p: 0.65}
+  expected_seasonal_etc_mm: {Wheat: [300, 480], Mustard: [220, 420], Maize: [350, 650], Pulses: [200, 380]}   # plausibility ranges only
+  sensitivity: {kc: 0.10, et0: 0.10, awc: 0.25, rain_fraction: [0.5, 1.0], harvest_windows_earlier: 1}
+  modis_snap_deg: 0.005             # ~500 m grid for the optional MODIS ET extraction (script 33)
