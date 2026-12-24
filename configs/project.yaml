@@ -156,3 +156,7 @@ irrigation:
   expected_seasonal_etc_mm: {Wheat: [300, 480], Mustard: [220, 420], Maize: [350, 650], Pulses: [200, 380]}   # plausibility ranges only
   sensitivity: {kc: 0.10, et0: 0.10, awc: 0.25, rain_fraction: [0.5, 1.0], harvest_windows_earlier: 1}
   modis_snap_deg: 0.005             # ~500 m grid for the optional MODIS ET extraction (script 33)
+final:                         # PRE-REGISTERED: fixed before the test sets were ever scored. Do not change after seeing test results.
+  models: ["TempCNN", "TempCNN moddrop", "Fusion moddrop"]
+  seeds: [0, 1, 2, 3, 4]
+  boot: 2000

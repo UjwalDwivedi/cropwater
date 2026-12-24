@@ -1,0 +1,4 @@
+final:                         # PRE-REGISTERED: fixed before the test sets were ever scored. Do not change after seeing test results.
+  models: ["TempCNN", "TempCNN moddrop", "Fusion moddrop"]
+  seeds: [0, 1, 2, 3, 4]
+  boot: 2000

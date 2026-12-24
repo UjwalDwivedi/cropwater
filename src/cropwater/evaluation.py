@@ -30,3 +30,7 @@ def weighted_macro_f1(y, pred, w, K, labels) -> float:
     tp = np.diag(cm); den = 2 * tp + (cm.sum(0) - tp) + (cm.sum(1) - tp)
     f1 = np.divide(2 * tp, den, out=np.zeros(K), where=den > 0)
     return float(f1[list(labels)].mean())
+
+
+def weighted_accuracy(y, pred, w) -> float:
+    return float((np.asarray(w) * (np.asarray(y) == np.asarray(pred))).sum() / np.sum(w))

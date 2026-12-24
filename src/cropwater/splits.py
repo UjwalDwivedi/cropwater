@@ -104,3 +104,10 @@ def ssl_rows(sp: pd.DataFrame, fold: int, buffer_km: float) -> np.ndarray:
     (the same protocol as the supervised training set)."""
     ok = sp.use_for_ssl.to_numpy() & ~((sp.role == "pool") & (sp.fold == fold)).to_numpy() & (sp[f"d_fold{fold}"].to_numpy() >= buffer_km)
     return np.where(ok)[0]
+
+
+def check_training_rows(sp: pd.DataFrame, rows) -> None:
+    """Hard guard for the final fit: only pool fields may be used for training or normalisation."""
+    bad = sp.role.iloc[np.asarray(rows)].ne("pool")
+    if bad.any():
+        raise RuntimeError(f"{int(bad.sum())} non-pool fields (roles {sorted(sp.role.iloc[np.asarray(rows)][bad].unique())}) entered training: the test sets must stay unseen")
